@@ -319,11 +319,23 @@ module Antbird
       @version = version_hash['number']
     end
 
-    def class_version
-      version.split('.')[0, 2].join('_')
-    end
-
     SUPPORTED_MAJOR_VERSION = 3
+
+    # [[3, 0], [3, 1], ...] built from the generated REST API files.
+    SUPPORTED_API_VERSIONS = Dir.glob(File.expand_path('rest_api/rest_api_opensearch_v*.rb', __dir__)).map { |path|
+      File.basename(path, '.rb').delete_prefix('rest_api_opensearch_v').split('_').map(&:to_i)
+    }.sort.freeze
+
+    # Returns the class version ("3_8") of the REST API to load. When there is
+    # no generated API for the server's minor version (e.g. a newer OpenSearch
+    # than this gem knows about), falls back to the latest supported version
+    # that is not newer than the server.
+    def resolve_api_version
+      server_version = version.split('.')[0, 2].map(&:to_i)
+      api_version = SUPPORTED_API_VERSIONS.reverse_each.find { |v| (v <=> server_version) <= 0 }
+      api_version ||= SUPPORTED_API_VERSIONS.first
+      api_version.join('_')
+    end
 
     def ensure_api_spec_loaded
       return if api_specs_loaded?
@@ -335,8 +347,9 @@ module Antbird
         raise "Unsupported OpenSearch version: #{version}. Antbird currently supports OpenSearch #{SUPPORTED_MAJOR_VERSION}.x only."
       end
 
-      require "antbird/rest_api/rest_api_opensearch_v#{class_version}"
-      extend Antbird::RestApi.const_get "RestApiOpensearchV#{class_version}"
+      api_version = resolve_api_version
+      require "antbird/rest_api/rest_api_opensearch_v#{api_version}"
+      extend Antbird::RestApi.const_get "RestApiOpensearchV#{api_version}"
 
       @api_specs_loaded = true
     end

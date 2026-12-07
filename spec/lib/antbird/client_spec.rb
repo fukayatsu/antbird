@@ -526,4 +526,36 @@ RSpec.describe Antbird::Client do
       end
     end
   end
+
+  describe 'REST API version fallback' do
+    def loaded_api_module(client)
+      client.send(:ensure_api_spec_loaded)
+      client.singleton_class.included_modules.find { |m| m.name.to_s.start_with?('Antbird::RestApi::RestApiOpensearchV') }
+    end
+
+    let(:latest) { Antbird::Client::SUPPORTED_API_VERSIONS.last }
+
+    context 'exact minor version is supported' do
+      it 'loads the matching API' do
+        client = described_class.new(version: '3.1.0')
+        expect(loaded_api_module(client).name).to eq('Antbird::RestApi::RestApiOpensearchV3_1')
+      end
+    end
+
+    context 'minor version is newer than any supported version' do
+      it 'falls back to the latest supported API' do
+        client = described_class.new(version: "3.#{latest[1] + 1}.0")
+        expect(loaded_api_module(client).name).to eq("Antbird::RestApi::RestApiOpensearchV#{latest.join('_')}")
+        expect(client).to respond_to(:search)
+        expect(client.version).to eq("3.#{latest[1] + 1}.0")
+      end
+    end
+
+    context 'unsupported major version' do
+      it 'raises an error' do
+        client = described_class.new(version: '4.0.0')
+        expect { client.send(:ensure_api_spec_loaded) }.to raise_error(/Unsupported OpenSearch version: 4.0.0/)
+      end
+    end
+  end
 end

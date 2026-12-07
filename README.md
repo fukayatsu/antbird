@@ -160,6 +160,13 @@ client.bulk(
 > `read_timeout` sets Faraday's global `:timeout` (preserving its original
 > behavior), while `open_timeout` / `write_timeout` set those specific phases.
 
+### Version fallback
+
+The client loads the generated REST API that matches the server's `major.minor`
+version. If the server is newer than any version this gem knows about (e.g. a
+freshly released OpenSearch 3.x), it falls back to the latest supported API
+instead of failing. Only the 3.x major version is supported.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
