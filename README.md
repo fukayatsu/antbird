@@ -177,6 +177,18 @@ To install this gem onto your local machine, run `bundle exec rake install`. To 
 
 Bug reports and pull requests are welcome on GitHub at https://github.com/fukayatsu/antbird. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [Contributor Covenant](http://contributor-covenant.org) code of conduct.
 
+### Supported versions policy
+
+Antbird supports OpenSearch 3.x. Versions of OpenSearch that have reached
+[end of life](https://opensearch.org/releases/) are dropped from this gem:
+their generated REST API files and CI matrix entries are removed.
+
+### How to drop an EOL version of OpenSearch
+
+1. Remove the version from `jobs.build.strategy.matrix.search_versions` on `.github/workflows/build-os.yml`
+1. Remove the matching `lib/antbird/rest_api/rest_api_opensearch_v*.rb`
+1. When a whole major version is dropped, update `SUPPORTED_MAJOR_VERSION` in `lib/antbird/client.rb` and `min_version` in `script/list_versions`
+
 ### How to support newer version of OpenSearch
 
 1. Add OpenSearch version to `jobs.build.strategy.matrix.search_versions` on `.github/workflows/build-os.yml`
